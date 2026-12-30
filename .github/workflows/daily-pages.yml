@@ -51,7 +51,7 @@ jobs:
         run: |
           EXTRA=""
           if [ "$REUSE_INPUTS" = "true" ]; then EXTRA="--reuse-inputs"; fi
-          python -m pipeline.run_daily --core-days "$CORE_DAYS" --workers 4 $EXTRA
+          python -m pipeline.run_daily --core-days "$CORE_DAYS" --workers 16 $EXTRA
 
       - name: Verify production snapshot and static export
         run: |

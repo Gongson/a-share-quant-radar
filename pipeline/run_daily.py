@@ -88,7 +88,8 @@ def write_empty_candidate_context(path: Path, now: datetime) -> None:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core-days", type=int, default=1000)
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=16,
+                        help="network concurrency for core/membership fetches (rate limit stays 420/min)")
     parser.add_argument("--max-per-minute", type=int, default=420)
     parser.add_argument("--asof", default=None)
     parser.add_argument("--reuse-inputs", action="store_true",

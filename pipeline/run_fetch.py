@@ -39,7 +39,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--core-days", type=int, default=1000)
     ap.add_argument("--asof", default=None)
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=16,
+                    help="network concurrency for core/membership fetches (rate limit stays 420/min)")
     ap.add_argument("--max-per-minute", type=int, default=420)
     ap.add_argument("--financial-periods", default=None)
     ap.add_argument("--candidates-json", type=Path, default=None)
@@ -58,7 +59,8 @@ def main():
                               "--out", str(core), *common,
                               *(["--asof", args.asof] if args.asof else [])], args.dry_run)
     if not args.skip_membership:
-        run_stage("membership", ["fetch_membership.py", "--core", str(core), "--out", str(d / "membership.pkl.gz"), *common], args.dry_run)
+        run_stage("membership", ["fetch_membership.py", "--core", str(core), "--out", str(d / "membership.pkl.gz"),
+                                 "--workers", str(args.workers), *common], args.dry_run)
     if not args.skip_financial:
         run_stage("financials", ["fetch_financials.py", "--core", str(core), "--out", str(d / "financial_raw.pkl.gz"), *common,
                                  *(["--periods", args.financial_periods] if args.financial_periods else [])], args.dry_run)

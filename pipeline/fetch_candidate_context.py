@@ -174,7 +174,7 @@ def main():
             code, name, (now - timedelta(days=365)).strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d")
         )
         return code, rows
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         for code, rows in pool.map(one, candidates):
             announcements[code] = rows
             done += 1
@@ -244,12 +244,17 @@ def main():
     # still records the exact candidate universe and audit evidence.
     client = TushareClient(load_token(), 420)
     audit = {}
-    for idx, code in enumerate(candidates, 1):
+    def one_audit(code):
         fields, items = client.query("fina_audit", {"ts_code": code},
                                      "ts_code,ann_date,end_date,audit_result")
-        audit[code] = rows_as_dicts(fields, items)
-        if idx % 40 == 0 or idx == len(candidates):
-            print(f"[audit] {idx}/{len(candidates)}", flush=True)
+        return code, rows_as_dicts(fields, items)
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        results = pool.map(one_audit, candidates)
+        for idx, (code, rows) in enumerate(results, 1):
+            audit[code] = rows
+            if idx % 40 == 0 or idx == len(candidates):
+                print(f"[audit] {idx}/{len(candidates)}", flush=True)
 
     out = {
         "meta": {
