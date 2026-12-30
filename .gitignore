@@ -1,0 +1,10 @@
+.env
+data/*
+!data/unified_demo.json
+dist/
+node_modules/
+.tmp-*
+__pycache__/
+*.pyc
+*.log
+.pytest_cache/

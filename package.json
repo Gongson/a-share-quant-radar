@@ -1,0 +1,15 @@
+{
+  "name": "quant-radar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Unified market-industry-stock three-layer quant radar — static frontend scaffold with a DEMO-only data snapshot",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js",
+    "serve": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

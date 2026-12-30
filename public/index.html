@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#060b14" />
+  <meta name="description" content="大盘·行业·个股三层量化雷达（前端骨架）。当前为 DEMO 演示数据，真实后端计算待接入；支持个股层权重、阈值、筛选与排序的即时重算。" />
+  <title>三层量化雷达 · 大盘 / 行业 / 个股（DEMO 演示）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1526'/%3E%3Cpath d='M10 44l10-10 8 6 12-18 12 10' fill='none' stroke='%23ffb45c' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='44' cy='20' r='4' fill='%235ee7d4'/%3E%3Cpath d='M10 52h44' stroke='%237fa9ff' stroke-width='2' opacity='.6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#stocks">跳到最终个股明细表</a>
+  <div class="bg-orbs" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" type="button" data-scroll="top" aria-label="回到页面顶部">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44">
+            <defs>
+              <linearGradient id="brandStroke" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffd493" /><stop offset=".56" stop-color="#ffb45c" /><stop offset="1" stop-color="#ff7a8a" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="40" height="40" rx="12" fill="rgba(12,22,39,.9)" stroke="rgba(255,180,92,.28)" />
+            <path d="M8 30l8-8 6 5 8-13 6 5" fill="none" stroke="url(#brandStroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="30" cy="14" r="2.6" fill="#5ee7d4" />
+            <path d="M8 35h27" stroke="#5ee7d4" stroke-width="1.4" opacity=".5" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>三层量化雷达</strong>
+          <small>MARKET · INDUSTRY · STOCK</small>
+        </span>
+      </button>
+
+      <nav class="nav" aria-label="页面导航">
+        <button type="button" data-scroll="overview">三层概览</button>
+        <button type="button" data-scroll="funnel">筛选漏斗</button>
+        <button type="button" data-scroll="stocks">个股清单</button>
+        <button type="button" data-scroll="methods">方法与限制</button>
+      </nav>
+
+      <div class="topbar-right">
+        <span class="mode-badge" id="demoBadge" title="当前数据模式"><i aria-hidden="true"></i><span id="demoBadgeText">DEMO 演示数据</span></span>
+        <span class="asof-pill" title="数据截至日（演示快照）"><span class="asof-label">数据日</span><span id="topAsOf">—</span></span>
+        <button class="top-btn" id="topHelpBtn" type="button" data-action="open-help" title="口径、方法与数据合同">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M8 7.5h8M8 11h6"/></svg>
+          <span>口径</span>
+        </button>
+        <button class="top-btn top-btn-param" id="topParamBtn" type="button" data-action="open-params" title="打开个股参数抽屉（方案 A：只调个股层）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+          <span>参数</span>
+        </button>
+        <button class="refresh-btn" id="refreshBtn" type="button" aria-label="重新读取服务端快照（不重新计算）" title="重新读取服务端 JSON 快照（不会重跑真实计算）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 数据状态 + 首屏速览（由 app.js 填充） -->
+    <section class="status-strip" id="statusStrip" aria-label="数据状态与首屏速览">
+      <div class="status-row">
+        <div class="status-lead">
+          <span class="status-kicker">DATA STATUS</span>
+          <strong class="status-title" id="statusTitle">正在读取演示快照…</strong>
+        </div>
+        <div class="status-chips" id="statusChips"></div>
+      </div>
+      <p class="status-notice" id="statusNotice">本页面是静态前端骨架；数据必须由 server.mjs 启动时注入的演示快照提供。</p>
+      <div class="quick-line" id="quickLine" aria-live="polite"></div>
+    </section>
+
+    <!-- 上方三段概览 -->
+    <section class="cards" id="overview" aria-label="大盘 / 行业 / 个股三段概览">
+      <article class="card card-market" id="marketCard" aria-label="大盘概览"></article>
+      <article class="card card-industry" id="industryCard" aria-label="行业概览"></article>
+      <article class="card card-stock" id="stockCard" aria-label="个股概览"></article>
+    </section>
+
+    <!-- 当日结论摘要 -->
+    <section class="conclusion" id="conclusion" aria-label="当前结论摘要"></section>
+
+    <!-- 筛选漏斗 -->
+    <section class="funnel-section" id="funnel" aria-label="筛选漏斗">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">FUNNEL · 结果是怎么来的</div>
+          <h2>筛选漏斗</h2>
+        </div>
+        <div class="section-aside">
+          <span class="pill pill-lock">当日方向由批处理锁定</span>
+          <span class="pill">个股层即时重算</span>
+        </div>
+      </div>
+      <div class="funnel-shell">
+        <div class="funnel-scroll">
+          <ol class="funnel" id="funnelStages" aria-label="筛选阶段"></ol>
+        </div>
+        <div class="funnel-detail" id="funnelDetail" hidden></div>
+      </div>
+      <p class="section-note">固定阶段来自当日快照；标有“即时”的阶段随个股权重、E4 阈值与展示筛选变化。点击任一阶段可查看口径与排除原因。演示聚合数（全市场样本、方向成员数）不对应真实统计。</p>
+    </section>
+
+    <!-- 底部最终个股明细表 -->
+    <section class="table-section" id="stocks" aria-label="最终个股明细表">
+      <div class="table-panel">
+        <div class="section-head table-head">
+          <div>
+            <div class="section-eyebrow">FINAL LIST · 最终个股清单</div>
+            <h2>先看结论，再看证据</h2>
+          </div>
+          <div class="table-head-actions">
+            <button class="btn btn-ghost" type="button" data-action="open-params" aria-label="打开参数抽屉">参数 <span aria-hidden="true">⚙</span></button>
+            <button class="btn btn-ghost" type="button" data-action="reset-params" title="恢复快照默认参数（含筛选）">重置参数</button>
+          </div>
+        </div>
+
+        <div class="tabs" id="tabs" role="tablist" aria-label="个股清单页签"></div>
+
+        <div class="table-toolbar" id="tableToolbar" role="search" aria-label="筛选与排序">
+          <label class="field search-field">
+            <span class="sr-only">搜索代码、名称、方向、角色</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+            <input type="search" data-filter="search" placeholder="搜索代码 / 名称 / 方向 / 角色" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span class="field-label">方向</span>
+            <select data-filter="direction" aria-label="按方向筛选"><option value="all">全部锁定方向</option></select>
+          </label>
+          <label class="field">
+            <span class="field-label">角色</span>
+            <select data-filter="role" aria-label="按角色筛选"><option value="all">全部角色</option></select>
+          </label>
+          <label class="field">
+            <span class="field-label">排序</span>
+            <select data-filter="sort" aria-label="排序方式"></select>
+          </label>
+          <label class="field check-field">
+            <input type="checkbox" data-filter="only_executable" />
+            <span>只看可执行</span>
+          </label>
+          <label class="field num-field">
+            <span class="field-label">风险 ≤</span>
+            <input type="number" data-filter="max_risk" min="0" max="100" step="1" inputmode="decimal" value="100" aria-label="最高风险强度" />
+          </label>
+          <label class="field num-field">
+            <span class="field-label">覆盖 ≥</span>
+            <input type="number" data-filter="min_coverage" min="0" max="100" step="1" inputmode="decimal" value="0" aria-label="最低覆盖率百分比" /><span class="unit">%</span>
+          </label>
+          <button class="btn btn-ghost btn-sm" type="button" data-action="reset-filters" title="只恢复默认展示筛选，不改权重与门槛">重置筛选</button>
+        </div>
+
+        <div class="table-meta" id="tableMeta" aria-live="polite"></div>
+
+        <div class="table-wrap" tabindex="0" aria-label="个股明细表，可横向滚动">
+          <table class="stock-table" id="stockTable">
+            <caption class="sr-only">当前参数下的大盘—行业—个股三层雷达最终个股明细；缺失与不适用显示为 N/A，不补 0。</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num col-rank" data-sort-col="composite"><button type="button" class="th-sort" data-sort="composite" title="按综合分排序（当前参数即时重算）">#</button></th>
+                <th scope="col" class="col-stock">标的 / 准入</th>
+                <th scope="col" class="col-direction">方向</th>
+                <th scope="col" class="col-role">角色</th>
+                <th scope="col" class="num col-composite" data-sort-col="composite"><button type="button" class="th-sort" data-sort="composite" title="当前参数下的综合分">综合</button></th>
+                <th scope="col" class="num col-trend" data-sort-col="trend"><button type="button" class="th-sort" data-sort="trend" title="趋势领导分（B1–B5）">趋势</button></th>
+                <th scope="col" class="num col-flow" data-sort-col="flow"><button type="button" class="th-sort" data-sort="flow" title="量价资金分（B6–B8）">资金</button></th>
+                <th scope="col" class="num col-sentiment" data-sort-col="sentiment"><button type="button" class="th-sort" data-sort="sentiment" title="短线情绪分（B9–B11）；无事件时 N/A">情绪</button></th>
+                <th scope="col" class="num col-fundamental" data-sort-col="fundamental"><button type="button" class="th-sort" data-sort="fundamental" title="基本面验证分（C1–C6）">基本面</button></th>
+                <th scope="col" class="num col-risk" data-sort-col="risk"><button type="button" class="th-sort" data-sort="risk" title="风险强度以减号进入综合分，数值越低越好">风险 <span class="risk-sign" aria-hidden="true">−</span></button></th>
+                <th scope="col" class="num col-coverage" data-sort-col="coverage"><button type="button" class="th-sort" data-sort="coverage" title="可用计分项 / 应适用项；缺失不补 0">覆盖</button></th>
+                <th scope="col" class="col-reason">理由 / 风险（随权重变化）</th>
+                <th scope="col" class="col-gate">门槛</th>
+                <th scope="col" class="num col-5d" data-sort-col="ret5"><button type="button" class="th-sort" data-sort="ret5" title="5 日复权对数收益（演示价格序列）">5日</button></th>
+                <th scope="col" class="num col-20d" data-sort-col="ret20"><button type="button" class="th-sort" data-sort="ret20" title="20 日复权对数收益（演示价格序列）">20日</button></th>
+                <th scope="col" class="col-mobile-reason"><span class="sr-only">打开理由</span></th>
+              </tr>
+            </thead>
+            <tbody id="stockTbody"></tbody>
+          </table>
+          <div class="table-empty" id="tableEmpty" hidden></div>
+        </div>
+        <div class="table-foot" id="tableFoot"></div>
+      </div>
+    </section>
+
+    <!-- 方法与限制 -->
+    <footer class="method-section" id="methods" aria-label="方法与限制">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">METHOD &amp; LIMITS</div>
+          <h2>方法与限制</h2>
+        </div>
+        <div class="section-aside"><span class="pill pill-demo">DEMO · 未接入真实计算</span></div>
+      </div>
+      <div class="method-grid">
+        <article class="method-card">
+          <h3>口径与公式</h3>
+          <p>方案 A：<strong>当日方向由批处理锁定</strong>，前端只对固定候选池重算个股层评分、E4 门槛、筛选与排序；行业方向数与方向内候选池不随前端变化。</p>
+          <ul class="method-list">
+            <li>综合分 = Σ(组权重 × 组内可用指标加权均值) ÷ Σ(可用组权重)；风险组以负号进入。</li>
+            <li>缺失（missing）不补 0、不当作负面；不适用（not_applicable）不计入组内均值，也不扣覆盖率。</li>
+            <li>覆盖率 = 可用计分项 ÷ 应适用项（仅 B/C/E1–E3；A/D 仅展示）。</li>
+            <li>E4：ADV 中位数、自由流通市值、上市交易日可调；停牌 / 连续封板固定拦截。E5 固定只读。</li>
+            <li>理由由当前权重的贡献即时生成（取贡献最大的 2–3 个正面项 + 方向定位 + 1–2 个减分项），模板化、可复核、不调用大模型。</li>
+          </ul>
+        </article>
+        <article class="method-card">
+          <h3>数据源与更新节奏</h3>
+          <div id="methodSources"><p class="muted">等待快照信息…</p></div>
+          <p class="mini-note">目标口径：每日北京时间 07:00 一次统一抓取，三项看板共享同一份快照；当前尚未接入。</p>
+        </article>
+        <article class="method-card">
+          <h3>最后运行检查</h3>
+          <div id="methodRun"><p class="muted">等待快照信息…</p></div>
+        </article>
+        <article class="method-card method-warn">
+          <h3>原型警示</h3>
+          <p><strong>原型权重与阈值未回测校准，不构成任何投资建议。</strong></p>
+          <ul class="method-list" id="methodLimits"></ul>
+        </article>
+      </div>
+      <p class="footer-note" id="footerNote">本页为纯静态前端骨架：无外部依赖、不调用大模型、不请求外部接口。真实后端计算尚未完成。</p>
+    </footer>
+  </main>
+
+  <!-- 抽屉：同一时刻只打开一个（主抽屉或参数抽屉） -->
+  <div class="overlay" id="overlay" hidden></div>
+  <aside class="drawer" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-hidden="true" tabindex="-1"></aside>
+  <aside class="drawer drawer-params" id="paramDrawer" role="dialog" aria-modal="true" aria-labelledby="paramTitle" aria-hidden="true" tabindex="-1"></aside>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">本看板需要启用 JavaScript 才能读取 server.mjs 注入的演示快照并展示图表与交互。</div>
+  </noscript>
+
+  <script id="initial-data" type="application/json">__INITIAL_DATA__</script>
+  <script src="./app.js"></script>
+</body>
+</html>
