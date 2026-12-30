@@ -6,7 +6,7 @@
 2. **行业层**：43 项指标 → 当日最多 5 个锁定方向，回答“往哪里看”；
 3. **个股层**：在锁定方向的候选池内计算 31 项指标，通过 E4/E5 后按综合分取 Top 20，回答“具体选谁”。
 
-> 当前状态：代码与真实数据链路已完成，本地基于完整 1,000 个交易日快照（数据日 2026-12-29）跑通并生成统一看板；公开仓库与 GitHub Pages 的部署进度见文末“部署与切换”。原型权重与门槛**未回测校准**，仅用于研究与观察，不构成投资建议。
+> 当前状态：**已上线**。新站 [https://gongson.github.io/a-share-quant-radar/](https://gongson.github.io/a-share-quant-radar/) 已于 2026-12-30 完成首次生产构建（run `52735404502`，build/deploy 均成功），数据日 2026-12-29；公开仓库为 [Gongson/a-share-quant-radar](https://github.com/Gongson/a-share-quant-radar)。每日北京时间 07:00 由单一工作流自动更新。原型权重与门槛**未回测校准**，仅用于研究与观察，不构成投资建议。
 
 ## 系统链路
 
@@ -89,6 +89,7 @@ node server.mjs
 
 - `schedule: "0 23 * * *"` = 北京时间每天 **07:00**；另有 `workflow_dispatch`（可传 `core_days`，或选择复用缓存仅调试）。
 - 单一任务入口 `python -m pipeline.run_daily`，抓取阶段只执行一次。
+- 首次生产运行（2026-12-30，run `52735404502`）build 与 deploy 均成功，完整耗时约 37 分钟；核心/成员抓取并发为 16，Tushare 总请求速率仍受 420 次/分钟上限约束。首次 4 并发尝试因网络延迟在 73 分钟时取消且未部署，详见 [部署记录](docs/DEPLOYMENT.md)。
 - 发布前执行脚本校验：非 demo、非 smoke、`production_ready=true`、26/26 项大盘指标 scored、最多 5 个方向、Top20 不补位、`dist/index.html` 不含未替换占位符。
 - 校验通过后才上传 Pages artifact 并部署；任何阶段失败不会覆盖线上结果。
 - 需要仓库 Secret：`TUSHARE_TOKEN`；Pages Source 使用 **GitHub Actions**。
@@ -115,8 +116,9 @@ node server.mjs
 - 前后端一致性：用 Node 运行真实 `public/app.js` 重算引擎，与后端 Top20 顺序一致，综合分最大差 0.005。
 - 测试：`python -m unittest discover -s tests` → **119 项全部通过**。
 - 已真实导出静态站并验证：注入 JSON 可解析、`__INITIAL_DATA__` 已替换、报告生成正常。
+- 云端真实构建：run `52735404502` 成功；公网页面、发布 JSON 与页面内嵌 JSON 的 `snapshot_id` 一致（`20261229-4b5e28fe0a08`），`is_demo=false`、`production_ready=true`、26/26 指标 scored、5 个方向、125 只候选、Top20 20 只；旧三站保持 HTTP 200。
 
-> `major_news` 在本地多次调试中触发账户当日 40 次上限，D1–D5 当前只按公告覆盖（coverage=0.5）并在数据中明确标记 `major_news_status=failed`；未覆盖不等于中性。
+> `major_news` 在本地调试和首次云端运行中均触发账户当日 40 次上限，D1–D5 当前只按公告覆盖（coverage=0.5）并在数据中明确标记 `major_news_status=failed`；未覆盖不等于中性。
 
 ## 已知限制
 
@@ -125,16 +127,19 @@ node server.mjs
 - 行业层沿用旧 V1.1 核心 43 项（第 1–6 类）；第 7 类新闻/公告 12 项未纳入。
 - 概念成员 P_vhist 使用当前成员回看 250 日，存在成分漂移/前视限制（沿用旧口径）。
 - 与旧版的显式差异：统一使用复权对数收益与中心化 midrank 分位、缺失不补 0、概念聚类 C 分项重归一、方向剔除使用未舍入内部值等；详见各模块说明与 `docs/DATA_DICTIONARY.md`。
-- 本地验证环境的真实浏览器 GUI 交互验收仍有限（Node 逻辑测试、静态检查、HTTP 冒烟与前后端一致性重算已完成）。
+- 真实浏览器 GUI 截图/人工点验受本机锁定桌面限制未完成；已完成 Node 重算引擎一致性、静态导出、真实数据服务器冒烟与公网页面/数据校验。
 
-## 部署与切换
+## 部署与切换（已完成）
 
-部署采用新仓库 `Gongson/a-share-quant-radar`；旧三站（大盘、行业、个股）保留为只读回退，**在新站连续验证稳定前不使用于切换**。切换步骤：
+- 新仓库：[Gongson/a-share-quant-radar](https://github.com/Gongson/a-share-quant-radar)
+- 公网页面：[https://gongson.github.io/a-share-quant-radar/](https://gongson.github.io/a-share-quant-radar/)
+- 工作流：`daily-unified-radar`（`.github/workflows/daily-pages.yml`），`schedule: "0 23 * * *"`（UTC）= 北京时间每日 07:00；保留 `workflow_dispatch`。
+- Pages Source：GitHub Actions；仓库 Secret `TUSHARE_TOKEN` 已配置（不记录值）。
+- 首次成功生产运行：[run 52735404502](https://github.com/Gongson/a-share-quant-radar/actions/runs/52735404502)，commit [fbc44a1](https://github.com/Gongson/a-share-quant-radar/commit/fbc44a11ec1090d9ef1341f4f9164aec9b33ebc2)，2026-12-30 18:56–19:33（北京时间），build 与 deploy 均成功。
+- 生产快照：数据日 2026-12-29，`snapshot_id=20261229-4b5e28fe0a08`；26/26 大盘指标 scored、5 个方向、125 只候选、Top20 20 只、门槛外 59 只；`is_demo=false`、`production_ready=true`。
+- 旧三站：2026-12-30 移除三个旧工作流的 `schedule`；theme/stock 一并移除了工作流文件上的 `push` 触发，全部保留 `workflow_dispatch` 且工作流保持 active；旧站仍可访问（HTTP 200）。切换提交：sentiment `3218067`、theme `bf096ad`、stock `ae6c2e5`。
+- 回退：可在旧仓库 Actions 手动运行三个旧工作流；详细记录见 [部署与切换记录](docs/DEPLOYMENT.md)。
 
-1. 创建公开仓库并推送代码；
-2. 设置 `TUSHARE_TOKEN` Secret，Pages Source 选择 GitHub Actions；
-3. 手动触发一次 `daily-unified-radar`，确认 build/deploy 均成功、公网页面数据日与快照一致；
-4. 新站稳定后停用旧三站的 `schedule`，仅保留手动触发回退；
-5. 在部署记录中补充新站首次成功运行、公网地址与旧站停止定时的时间。
+> 首次每日 07:00 定时触发（2026-12-31）尚待实际到点验证。
 
 详细口径与验收标准见 [统一数据字典](docs/DATA_DICTIONARY.md)，页面交互见 [页面线框](docs/WIREFRAME.md)。
