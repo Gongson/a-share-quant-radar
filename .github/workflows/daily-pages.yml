@@ -1,0 +1,119 @@
+name: daily-unified-radar
+
+on:
+  schedule:
+    # 23:00 UTC = 07:00 Asia/Shanghai (the single scheduled Tushare fetch job)
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      core_days:
+        description: "Trading sessions to fetch (production default 1000)"
+        required: false
+        default: "1000"
+      reuse_inputs:
+        description: "Reuse existing cache and skip all Tushare fetching (manual debugging only)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r pipeline/requirements.txt
+
+      - name: Run the single unified pipeline entry
+        env:
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+          CORE_DAYS: ${{ github.event.inputs.core_days || '1000' }}
+          REUSE_INPUTS: ${{ github.event.inputs.reuse_inputs }}
+        run: |
+          EXTRA=""
+          if [ "$REUSE_INPUTS" = "true" ]; then EXTRA="--reuse-inputs"; fi
+          python -m pipeline.run_daily --core-days "$CORE_DAYS" --workers 4 $EXTRA
+
+      - name: Verify production snapshot and static export
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("data/unified_dashboard.json").read_text(encoding="utf-8"))
+          quality = payload.get("quality") or {}
+          market = payload.get("market") or {}
+          industry = payload.get("industry") or {}
+          stock = payload.get("stock") or {}
+          assert payload.get("as_of"), "missing as_of"
+          assert payload.get("snapshot_id"), "missing snapshot_id"
+          assert quality.get("is_demo") is False, "demo snapshot must not be published"
+          assert quality.get("is_smoke") is False, "smoke snapshot must not be published"
+          assert quality.get("production_ready") is True, "snapshot is not production_ready"
+          assert len(market.get("indicators") or []) == 26, "market indicators must be 26"
+          assert sum(1 for x in market.get("indicators") or [] if x.get("status") == "scored") == 26, \
+              "all 26 market indicators must be scored for a production publish"
+          selected = industry.get("selected") or []
+          assert 0 <= len(selected) <= 5, "industry must select at most 5 directions"
+          candidates = stock.get("candidates") or []
+          codes = [str(c.get("code")) for c in candidates]
+          assert len(codes) == len(set(codes)), "duplicate stock candidates"
+          if selected:
+              assert candidates, "selected directions produced no candidate stocks"
+          top20 = stock.get("final_top20") or []
+          assert len(top20) <= 20, "Top20 must not be padded above 20"
+          assert all(str(x.get("code")) for x in top20), "Top20 entries must have codes"
+          assert Path("dist/index.html").is_file(), "dist/index.html missing"
+          assert Path("dist/app.js").is_file() and Path("dist/styles.css").is_file()
+          html = Path("dist/index.html").read_text(encoding="utf-8")
+          assert "__INITIAL_DATA__" not in html, "unreplaced data placeholder"
+          print(json.dumps({
+              "as_of": payload.get("as_of"),
+              "snapshot_id": payload.get("snapshot_id"),
+              "market_scored": sum(1 for x in market.get("indicators") or [] if x.get("status") == "scored"),
+              "selected_directions": len(selected),
+              "stock_candidates": len(stock.get("candidates") or []),
+              "final_top20": len(top20),
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Add snapshot summary
+        run: cat dist/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
